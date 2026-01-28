@@ -293,6 +293,8 @@ void setValues(const param_t paramVal[], const unsigned int paramCount, const in
                                 else
                                 {
                                         WalPrint("ParamGroup[%d].comp_name : %s\n",i,ParamGroup[i].comp_name);
+                                        WalError("SJY ParamGroup[%d].comp_name : %s\n",i,ParamGroup[i].comp_name);
+                                        WalError("SJY Calling setParamValues \n");
                                         ret = setParamValues(val[i], ParamGroup[i].comp_name,ParamGroup[i].dbus_path,ParamGroup[i].parameterCount, (WEBPA_SET_TYPE)setType, transactionId);
                                         WalPrint("ret : %d\n",ret);
                                         if(ret != CCSP_SUCCESS)
@@ -663,6 +665,7 @@ static int prepare_parameterValueStruct(parameterValStruct_t* val, param_t *para
  */
 static int setParamValues(param_t *paramVal, char *CompName, char *dbusPath, int paramCount,const WEBPA_SET_TYPE setType, char *transactionId)
 {
+        WalError("SJY Entering setParamValues \n");
         char* faultParam = NULL;
         int ret=0, cnt = 0, retIndex=0;
         char paramName[MAX_PARAMETERNAME_LEN] = { 0 };
@@ -672,13 +675,15 @@ static int setParamValues(param_t *paramVal, char *CompName, char *dbusPath, int
         WalPrint("------------------ start of setParamValues ----------------\n");
         parameterValStruct_t* val = (parameterValStruct_t*) malloc(sizeof(parameterValStruct_t) * paramCount);
         memset(val,0,(sizeof(parameterValStruct_t) * paramCount));
-
+        WalError("SJY The value of paramCount is %d \n",paramCount);
         for (cnt = 0; cnt < paramCount; cnt++)
         {
+                WalError("SJY Entering the for loop of setParamValues \n");
                 retIndex=0;
                 walStrncpy(paramName, paramVal[cnt].name,sizeof(paramName));
-                WalPrint("Inside setParamValues paramName is %s \n",paramName);
+                WalError("SJY Inside setParamValues paramName is %s \n",paramName);
                 retIndex = IndexMpa_WEBPAtoCPE(paramName);
+                WalError("SJY IndexMpa_WEBPAtoCPE retIndex is %d \n",retIndex);
                 if(retIndex == -1)
                 {
                         if(strstr(paramName, PARAM_RADIO_OBJECT) != NULL)
@@ -697,10 +702,11 @@ static int setParamValues(param_t *paramVal, char *CompName, char *dbusPath, int
                         return ret;
                 }
                 WalPrint("B4 prepare_parameterValueStruct\n");
+                WalError("SJY Calling prepare_parameterValueStruct\n");
                 ret = prepare_parameterValueStruct(&val[cnt], &paramVal[cnt], paramName);
                 if(ret)
                 {
-                        WalError("Preparing parameter value struct is Failed \n");
+                        WalError("SJY Preparing parameter value struct is Failed \n");
                         free_set_param_values_memory(val,paramCount,faultParam);
                         return ret;
                 }
@@ -723,11 +729,20 @@ static int setParamValues(param_t *paramVal, char *CompName, char *dbusPath, int
 #ifdef FEATURE_SUPPORT_WEBCONFIG
 			if(strstr(val[0].parameterName, RDKB_PARAM_WEBCONFIG) != NULL)
 			{
+                                WalError("SJY Calling setWebConfigParameterValues inside FEATURE_SUPPORT_WEBCONFIG\n");
+                                //print the val struct
+                                for (cnt = 0; cnt < paramCount; cnt++)
+                                {
+                                    WalError("SJY val[%d].parameterName : %s \n",cnt,val[cnt].parameterName);
+                                    WalError("SJY val[%d].parameterValue : %s \n",cnt,val[cnt].parameterValue);
+                                    WalError("SJY val[%d].type : %d \n",cnt,val[cnt].type);
+                                }
 				ret = setWebConfigParameterValues(val, paramCount,&faultParam, transactionId);
 			}
 			else
 #endif
 			{
+                                WalError("SJY Calling setWebpaParameterValues of else macro\n");
             	ret = setWebpaParameterValues(val, paramCount,&faultParam);
 			}
         }
@@ -786,6 +801,14 @@ static int setParamValues(param_t *paramVal, char *CompName, char *dbusPath, int
 			}
 		}
 #endif
+                WalError(
+                    "SJY Calling CcspBaseIf_setParameterValues in else part\n");
+                for (int i = 0; i < paramCount; i++) {
+                  WalInfo("SET_PARAM_DEBUG: [%s] Type: %d Value: [%s]\n",
+                          val[i].parameterName, val[i].type,
+                          val[i].parameterValue);
+                }
+
             ret = CcspBaseIf_setParameterValues(bus_handle, CompName, dbusPath, 0, writeID, val, paramCount, TRUE, &faultParam);
         }
 
